@@ -4,6 +4,7 @@ export interface Visit {
   id: string;
   name: string;
   purpose: Purpose;
+  description: string;
   out_time: string;
   out_photo: string;
   in_time: string | null;
@@ -43,10 +44,11 @@ export function listVisits({ name, date }: VisitFilters) {
   return request<Visit[]>(`/api/visits${qs ? `?${qs}` : ''}`);
 }
 
-export function checkOut(name: string, purpose: Purpose, photo: Blob) {
+export function checkOut(name: string, purpose: Purpose, description: string, photo: Blob) {
   const form = new FormData();
   form.append('name', name);
   form.append('purpose', purpose);
+  form.append('description', description);
   form.append('photo', photo, 'photo.jpg');
   return request<Visit>('/api/visits/check-out', { method: 'POST', body: form });
 }

@@ -131,6 +131,7 @@ def serialize(doc: dict) -> dict:
         "id": str(doc["_id"]),
         "name": doc["name"],
         "purpose": doc["purpose"],
+        "description": doc.get("description") or "",
         "out_time": iso(doc["out_time"]),
         "out_photo": doc["out_photo"],
         "in_time": iso(doc.get("in_time")),
@@ -168,6 +169,7 @@ def list_visits(
 def check_out(
     name: str = Form(..., min_length=1, max_length=100),
     purpose: Purpose = Form(...),
+    description: str = Form("", max_length=500),
     photo: UploadFile = File(...),
 ):
     name = name.strip()
@@ -176,6 +178,7 @@ def check_out(
     doc = {
         "name": name,
         "purpose": purpose,
+        "description": description.strip(),
         "out_time": datetime.now(timezone.utc),
         "out_photo": save_photo(photo),
         "in_time": None,

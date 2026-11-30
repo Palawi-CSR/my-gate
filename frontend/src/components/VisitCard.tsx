@@ -88,6 +88,9 @@ export default function VisitCard({ visit, onUpdated }: { visit: Visit; onUpdate
               <PurposeIcon className="h-3 w-3" />
               {t.purpose[visit.purpose] ?? visit.purpose}
             </span>
+            {visit.description && (
+              <p className="mt-1.5 text-sm break-words whitespace-pre-line text-slate-600">{visit.description}</p>
+            )}
           </div>
           {isOut ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">

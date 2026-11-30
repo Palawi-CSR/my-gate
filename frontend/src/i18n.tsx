@@ -4,7 +4,7 @@ import type { Purpose } from './api';
 export type Lang = 'en' | 'mr';
 
 const en = {
-  appName: 'Gate Register',
+  appName: 'Gate Pass',
   brand: 'Palawi',
   subtitle: 'Palawi · Gate in & out register',
   /** Messages the server (or network) can return, shown as-is in English. */
@@ -20,6 +20,16 @@ const en = {
   photo: 'Photo',
   purposeLabel: 'Purpose',
   purpose: { 'Personal Work': 'Personal Work', 'Office Work': 'Office Work' } as Record<Purpose, string>,
+  descriptionLabel: 'Description',
+  descriptionPlaceholder: 'Where are you going, and why?',
+  // Voice typing
+  voiceLanguage: 'Voice typing language',
+  voiceStart: 'Speak to type',
+  voiceStop: 'Stop listening',
+  voiceDenied: 'Microphone access was blocked. Allow it in the browser settings to use voice typing.',
+  voiceLangUnsupported: 'This browser cannot recognise speech in that language. Try Chrome.',
+  voiceNetwork: 'Voice typing needs an internet connection.',
+  voiceFailed: 'Voice typing did not work. Please type instead.',
   saving: 'Saving…',
   errName: 'Please enter a name.',
   errPhoto: 'Please add a photo.',
@@ -65,7 +75,7 @@ const en = {
 type Dict = typeof en;
 
 const mr: Dict = {
-  appName: 'गेट रजिस्टर',
+  appName: 'गेट पास',
   brand: 'पलावी',
   subtitle: 'पलावी · गेट ये-जा नोंदवही',
   serverErrors: {
@@ -91,6 +101,15 @@ const mr: Dict = {
   photo: 'फोटो',
   purposeLabel: 'उद्देश',
   purpose: { 'Personal Work': 'वैयक्तिक काम', 'Office Work': 'कार्यालयीन काम' },
+  descriptionLabel: 'वर्णन',
+  descriptionPlaceholder: 'कुठे आणि कशासाठी जात आहात?',
+  voiceLanguage: 'बोलून लिहिण्याची भाषा',
+  voiceStart: 'बोलून लिहा',
+  voiceStop: 'ऐकणे थांबवा',
+  voiceDenied: 'मायक्रोफोनची परवानगी नाकारली आहे. बोलून लिहिण्यासाठी ब्राउझर सेटिंग्जमध्ये परवानगी द्या.',
+  voiceLangUnsupported: 'हा ब्राउझर या भाषेतील बोलणे ओळखू शकत नाही. Chrome वापरून पहा.',
+  voiceNetwork: 'बोलून लिहिण्यासाठी इंटरनेट कनेक्शन आवश्यक आहे.',
+  voiceFailed: 'बोलून लिहिता आले नाही. कृपया टाइप करा.',
   saving: 'जतन करत आहे…',
   errName: 'कृपया नाव लिहा.',
   errPhoto: 'कृपया फोटो जोडा.',

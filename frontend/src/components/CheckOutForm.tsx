@@ -1,8 +1,9 @@
 import { AlertCircle, Briefcase, Loader2, LogOut, User, UserRound, type LucideIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { checkOut, type Purpose, type Visit } from '../api';
 import { useLang } from '../i18n';
 import PhotoPicker from './PhotoPicker';
+import VoiceButton, { VoiceLangToggle, type VoiceLang } from './VoiceInput';
 
 const PURPOSES: { value: Purpose; icon: LucideIcon }[] = [
   { value: 'Personal Work', icon: User },
@@ -10,9 +11,13 @@ const PURPOSES: { value: Purpose; icon: LucideIcon }[] = [
 ];
 
 export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => void }) {
-  const { t, fmtError } = useLang();
+  const { t, lang, fmtError } = useLang();
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(lang === 'mr' ? 'mr-IN' : 'en-IN');
+  // Follow the app language by default; the toggle can still override it.
+  useEffect(() => setVoiceLang(lang === 'mr' ? 'mr-IN' : 'en-IN'), [lang]);
   const [name, setName] = useState('');
   const [purpose, setPurpose] = useState<Purpose | null>(null);
+  const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -25,9 +30,10 @@ export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => voi
     setSaving(true);
     setError('');
     try {
-      onDone(await checkOut(name.trim(), purpose, photo));
+      onDone(await checkOut(name.trim(), purpose, description.trim(), photo));
       setName('');
       setPurpose(null);
+      setDescription('');
       setPhoto(null);
     } catch (err) {
       setError(fmtError((err as Error).message));
@@ -49,19 +55,27 @@ export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => voi
       </div>
 
       <div className="space-y-5 p-6">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t.name}</span>
+        <VoiceLangToggle value={voiceLang} onChange={setVoiceLang} />
+
+        <div>
+          <label htmlFor="checkout-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+            {t.name}
+          </label>
           <div className="relative">
             <UserRound className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="checkout-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
               placeholder={t.fullName}
-              className="w-full rounded-xl border border-slate-300 py-2.5 pr-3 pl-9 outline-none transition focus:border-teal focus:ring-4 focus:ring-teal/15"
+              className="w-full rounded-xl border border-slate-300 py-2.5 pr-11 pl-9 outline-none transition focus:border-teal focus:ring-4 focus:ring-teal/15"
             />
+            <div className="absolute top-1/2 right-1.5 -translate-y-1/2">
+              <VoiceButton value={name} onChange={setName} voiceLang={voiceLang} maxLength={100} onError={setError} />
+            </div>
           </div>
-        </label>
+        </div>
 
         <div>
           <span className="mb-1.5 block text-sm font-medium text-slate-700">{t.photo}</span>
@@ -90,6 +104,34 @@ export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => voi
                 </label>
               );
             })}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="checkout-description" className="mb-1.5 block text-sm font-medium text-slate-700">
+            {t.descriptionLabel} <span className="font-normal text-slate-400">{t.optional}</span>
+          </label>
+          <div className="relative">
+            <textarea
+              id="checkout-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder={t.descriptionPlaceholder}
+              className="w-full resize-y rounded-xl border border-slate-300 py-2.5 pr-11 pl-3 outline-none transition focus:border-teal focus:ring-4 focus:ring-teal/15"
+            />
+            <div className="absolute top-1.5 right-1.5">
+              <VoiceButton
+                value={description}
+                onChange={setDescription}
+                voiceLang={voiceLang}
+                append
+                continuous
+                maxLength={500}
+                onError={setError}
+              />
+            </div>
           </div>
         </div>
 

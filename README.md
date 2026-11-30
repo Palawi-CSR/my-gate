@@ -95,7 +95,7 @@ typically 100–400 KB), and anyone with the link can use the app; there is no l
 | Method | Path | Body |
 | --- | --- | --- |
 | GET | `/api/visits` | query (all optional): `name` (part of name, any case), `start` / `end` (ISO time range of check-out) |
-| POST | `/api/visits/check-out` | form: `name`, `purpose` (`Personal Work` / `Office Work`), `photo` |
+| POST | `/api/visits/check-out` | form: `name`, `purpose` (`Personal Work` / `Office Work`), `description` (optional, ≤500 chars), `photo` |
 | POST | `/api/visits/{id}/check-in` | form: `photo` (optional) |
 | GET | `/api/photos/{id}` | the photo image (cached permanently) |
 | GET | `/api/health` | `{"status":"ok"}` when the API can reach MongoDB |
