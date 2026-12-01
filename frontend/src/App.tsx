@@ -43,15 +43,18 @@ export default function App() {
   const back = visits.filter((v) => v.in_time);
 
   return (
-    <div className="min-h-screen">
+    // On large screens the page fits the window and the form and the entries scroll separately;
+    // on phones everything stays in one normal page scroll.
+    <div className="min-h-screen lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
       <Header />
 
-      <main className="relative mx-auto -mt-20 grid max-w-7xl grid-cols-1 gap-6 px-4 pb-12 sm:px-6 lg:grid-cols-[380px_1fr]">
-        <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+      <main className="relative mx-auto -mt-20 grid w-full max-w-7xl grid-cols-1 gap-6 px-4 pb-12 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[380px_1fr] lg:grid-rows-[minmax(0,1fr)] lg:pb-0">
+        {/* Side padding + matching negative margin keep the shadows from being clipped by the scroll box. */}
+        <div className={`min-w-0 ${scrollBox}`}>
           <CheckOutForm onDone={refresh} />
         </div>
 
-        <div className="min-w-0 space-y-8">
+        <div className="flex min-w-0 flex-col gap-6">
           <Filters
             name={name}
             date={date}
@@ -66,50 +69,55 @@ export default function App() {
             }}
           />
 
-          {error && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t.loadError}: {fmtError(error)}</p>
-          )}
-
-          <Section
-            icon={DoorOpen}
-            title={t.currentlyOut}
-            count={out.length}
-            accent="bg-amber-500"
-            empty={filtered ? t.noMatches : t.nobodyOut}
-          >
-            {out.map((v) => (
-              <VisitCard key={v.id} visit={v} onUpdated={refresh} />
-            ))}
-          </Section>
-
-          <Section
-            icon={CheckCircle2}
-            title={t.returned}
-            count={back.length}
-            accent="bg-teal"
-            empty={filtered ? t.noMatches : t.noCompleted}
-          >
-            {back.map((v) => (
-              <VisitCard key={v.id} visit={v} onUpdated={refresh} />
-            ))}
-          </Section>
-
-          <Section
-            icon={Home}
-            title={t.goneHome}
-            count={home.length}
-            accent="bg-slate-400"
-            empty={filtered ? t.noMatches : t.noGoneHome}
-          >
-            {home.map((v) => (
-              <VisitCard key={v.id} visit={v} onUpdated={refresh} />
-            ))}
-          </Section>
+          <div className={`min-w-0 space-y-8 ${scrollBox}`}>
+            {error && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t.loadError}: {fmtError(error)}</p>
+            )}
+  
+            <Section
+              icon={DoorOpen}
+              title={t.currentlyOut}
+              count={out.length}
+              accent="bg-amber-500"
+              empty={filtered ? t.noMatches : t.nobodyOut}
+            >
+              {out.map((v) => (
+                <VisitCard key={v.id} visit={v} onUpdated={refresh} />
+              ))}
+            </Section>
+  
+            <Section
+              icon={CheckCircle2}
+              title={t.returned}
+              count={back.length}
+              accent="bg-teal"
+              empty={filtered ? t.noMatches : t.noCompleted}
+            >
+              {back.map((v) => (
+                <VisitCard key={v.id} visit={v} onUpdated={refresh} />
+              ))}
+            </Section>
+  
+            <Section
+              icon={Home}
+              title={t.goneHome}
+              count={home.length}
+              accent="bg-slate-400"
+              empty={filtered ? t.noMatches : t.noGoneHome}
+            >
+              {home.map((v) => (
+                <VisitCard key={v.id} visit={v} onUpdated={refresh} />
+              ))}
+            </Section>
+          </div>
         </div>
       </main>
     </div>
   );
 }
+
+/** A column that scrolls on its own on large screens. */
+const scrollBox = 'lg:-mx-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:px-3 lg:pb-8 [scrollbar-width:thin]';
 
 function Header() {
   const { t, fmtTime, fmtDate } = useLang();
