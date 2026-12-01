@@ -1,4 +1,4 @@
-import { AlertCircle, Briefcase, Loader2, LogOut, User, UserRound, type LucideIcon } from 'lucide-react';
+import { AlertCircle, Briefcase, Home, Loader2, LogOut, User, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { checkOut, type Purpose, type Visit } from '../api';
 import { useLang } from '../i18n';
@@ -8,6 +8,7 @@ import VoiceButton, { VoiceLangToggle, type VoiceLang } from './VoiceInput';
 const PURPOSES: { value: Purpose; icon: LucideIcon }[] = [
   { value: 'Personal Work', icon: User },
   { value: 'Office Work', icon: Briefcase },
+  { value: 'Going Home', icon: Home },
 ];
 
 export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => void }) {
@@ -84,13 +85,13 @@ export default function CheckOutForm({ onDone }: { onDone: (visit: Visit) => voi
 
         <div>
           <span className="mb-1.5 block text-sm font-medium text-slate-700">{t.purposeLabel}</span>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2">
             {PURPOSES.map(({ value, icon: Icon }) => {
               const active = purpose === value;
               return (
                 <label
                   key={value}
-                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3 text-sm font-medium transition ${
+                  className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 px-2 py-3 text-center text-sm font-medium transition ${
                     active
                       ? 'border-teal bg-teal/5 text-navy shadow-sm'
                       : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'

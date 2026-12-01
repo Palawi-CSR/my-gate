@@ -1,4 +1,7 @@
-export type Purpose = 'Personal Work' | 'Office Work';
+export type Purpose = 'Personal Work' | 'Office Work' | 'Going Home';
+
+/** Leaving for the day: complete at check-out, never checked in. */
+export const GOING_HOME: Purpose = 'Going Home';
 
 export interface Visit {
   id: string;
@@ -31,7 +34,7 @@ export interface VisitFilters {
   date: string;
 }
 
-export function listVisits({ name, date }: VisitFilters) {
+function filterParams({ name, date }: VisitFilters) {
   const params = new URLSearchParams();
   if (name.trim()) params.set('name', name.trim());
   if (date) {
@@ -40,8 +43,19 @@ export function listVisits({ name, date }: VisitFilters) {
     params.set('start', new Date(y, m - 1, d).toISOString());
     params.set('end', new Date(y, m - 1, d + 1).toISOString());
   }
-  const qs = params.toString();
+  return params;
+}
+
+export function listVisits(filters: VisitFilters) {
+  const qs = filterParams(filters).toString();
   return request<Visit[]>(`/api/visits${qs ? `?${qs}` : ''}`);
+}
+
+/** Download link for the entries matching `filters` as a CSV sheet (no photos), in local time. */
+export function exportUrl(filters: VisitFilters) {
+  const params = filterParams(filters);
+  params.set('tz_offset', String(-new Date().getTimezoneOffset()));
+  return `${BASE}/api/visits/export?${params}`;
 }
 
 export function checkOut(name: string, purpose: Purpose, description: string, photo: Blob) {

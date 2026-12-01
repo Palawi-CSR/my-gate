@@ -16,9 +16,11 @@ if sys.version_info < (3, 10):
         "Start it with start.bat, or: .venv\\Scripts\\python main.py"
     )
 
+import csv
+import io
 import re
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -55,7 +57,9 @@ settings = Settings()
 MAX_PHOTO_BYTES = 4 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
-Purpose = Literal["Personal Work", "Office Work"]
+Purpose = Literal["Personal Work", "Office Work", "Going Home"]
+# Leaving for the day: the entry is complete at check-out and never gets a check-in.
+GOING_HOME = "Going Home"
 
 # --- MongoDB ------------------------------------------------------------------------------
 # Synchronous PyMongo: its client is thread-safe and not tied to an event loop, so one
@@ -146,13 +150,7 @@ def health():
     return {"status": "ok", "database": settings.mongodb_db_name}
 
 
-@app.get("/api/visits")
-def list_visits(
-    name: str | None = Query(None, max_length=100, description="Part of the name, any case"),
-    start: datetime | None = Query(None, description="Only entries checked out at or after this time"),
-    end: datetime | None = Query(None, description="Only entries checked out before this time"),
-):
-    """List entries, newest first. The frontend sends start/end as the local day's boundaries."""
+def visits_query(name: str | None, start: datetime | None, end: datetime | None) -> dict:
     query: dict = {}
     if name and name.strip():
         query["name"] = {"$regex": re.escape(name.strip()), "$options": "i"}
@@ -162,7 +160,66 @@ def list_visits(
             query["out_time"]["$gte"] = start
         if end:
             query["out_time"]["$lt"] = end
+    return query
+
+
+NameQuery = Query(None, max_length=100, description="Part of the name, any case")
+StartQuery = Query(None, description="Only entries checked out at or after this time")
+EndQuery = Query(None, description="Only entries checked out before this time")
+
+
+@app.get("/api/visits")
+def list_visits(name: str | None = NameQuery, start: datetime | None = StartQuery, end: datetime | None = EndQuery):
+    """List entries, newest first. The frontend sends start/end as the local day's boundaries."""
+    query = visits_query(name, start, end)
     return [serialize(doc) for doc in get_db().visits.find(query).sort("out_time", -1).limit(500)]
+
+
+def sheet_cell(value: str) -> str:
+    """Stop Excel from running typed-in text such as "=HYPERLINK(...)" as a formula."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
+@app.get("/api/visits/export")
+def export_visits(
+    name: str | None = NameQuery,
+    start: datetime | None = StartQuery,
+    end: datetime | None = EndQuery,
+    tz_offset: int = Query(0, ge=-14 * 60, le=14 * 60, description="Minutes east of UTC for the times in the sheet"),
+):
+    """Download the entries (all of them, or those matching the filters) as a CSV sheet, without photos."""
+    local = timezone(timedelta(minutes=tz_offset))
+    out = io.StringIO()
+    out.write("\ufeff")  # BOM: lets Excel read Marathi names as UTF-8
+    writer = csv.writer(out)
+    writer.writerow(["Name", "Purpose", "Description", "Date Out", "Time Out", "Date In", "Time In", "Duration", "Status"])
+    for doc in get_db().visits.find(visits_query(name, start, end), {"out_photo": 0, "in_photo": 0}).sort("out_time", -1):
+        t_out = doc["out_time"].astimezone(local)
+        t_in = doc["in_time"].astimezone(local) if doc.get("in_time") else None
+        if t_in:
+            mins = max(0, round((t_in - t_out).total_seconds() / 60))
+            duration, status = f"{mins // 60}h {mins % 60}m", "Returned"
+        else:
+            duration, status = "", "Gone home" if doc["purpose"] == GOING_HOME else "Out"
+        writer.writerow(
+            [
+                sheet_cell(doc["name"]),
+                doc["purpose"],
+                sheet_cell(doc.get("description") or ""),
+                t_out.strftime("%d-%m-%Y"),
+                t_out.strftime("%I:%M %p"),
+                t_in.strftime("%d-%m-%Y") if t_in else "",
+                t_in.strftime("%I:%M %p") if t_in else "",
+                duration,
+                status,
+            ]
+        )
+    filename = f"gate-pass-{datetime.now(local):%Y-%m-%d}.csv"
+    return Response(
+        content=out.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},
+    )
 
 
 @app.post("/api/visits/check-out", status_code=201)
@@ -198,13 +255,16 @@ def check_in(visit_id: str, photo: UploadFile | None = File(None)):
     in_photo = save_photo(photo) if photo and photo.filename else None
     visits = get_db().visits
     doc = visits.find_one_and_update(
-        {"_id": oid, "in_time": None},
+        {"_id": oid, "in_time": None, "purpose": {"$ne": GOING_HOME}},
         {"$set": {"in_time": datetime.now(timezone.utc), "in_photo": in_photo}},
         return_document=ReturnDocument.AFTER,
     )
     if doc is None:
         delete_photo(in_photo)
-        exists = visits.count_documents({"_id": oid}, limit=1)
+        existing = visits.find_one({"_id": oid}, {"purpose": 1})
+        if existing and existing["purpose"] == GOING_HOME:
+            raise HTTPException(409, "No check-in needed for Going Home.")
+        exists = existing is not None
         raise HTTPException(409 if exists else 404, "Already checked in." if exists else "Entry not found.")
     return serialize(doc)
 

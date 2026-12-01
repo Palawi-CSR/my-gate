@@ -1,6 +1,6 @@
-import { CalendarDays, CheckCircle2, Clock, DoorOpen, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, DoorOpen, Home, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { listVisits, type Visit } from './api';
+import { exportUrl, GOING_HOME, listVisits, type Visit } from './api';
 import CheckOutForm from './components/CheckOutForm';
 import Filters from './components/Filters';
 import { useLang, type Lang } from './i18n';
@@ -38,7 +38,8 @@ export default function App() {
   const refresh = () => setReloadKey((k) => k + 1);
   const filtered = Boolean(searchName.trim() || date);
 
-  const out = visits.filter((v) => !v.in_time);
+  const home = visits.filter((v) => v.purpose === GOING_HOME);
+  const out = visits.filter((v) => !v.in_time && v.purpose !== GOING_HOME);
   const back = visits.filter((v) => v.in_time);
 
   return (
@@ -55,6 +56,7 @@ export default function App() {
             name={name}
             date={date}
             loading={loading}
+            exportHref={exportUrl({ name: searchName, date })}
             onName={setName}
             onDate={setDate}
             onClear={() => {
@@ -88,6 +90,18 @@ export default function App() {
             empty={filtered ? t.noMatches : t.noCompleted}
           >
             {back.map((v) => (
+              <VisitCard key={v.id} visit={v} onUpdated={refresh} />
+            ))}
+          </Section>
+
+          <Section
+            icon={Home}
+            title={t.goneHome}
+            count={home.length}
+            accent="bg-slate-400"
+            empty={filtered ? t.noMatches : t.noGoneHome}
+          >
+            {home.map((v) => (
               <VisitCard key={v.id} visit={v} onUpdated={refresh} />
             ))}
           </Section>
