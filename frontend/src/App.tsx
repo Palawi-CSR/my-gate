@@ -1,6 +1,6 @@
 import { CalendarDays, CheckCircle2, Clock, DoorOpen, Home, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { exportUrl, GOING_HOME, listVisits, type Visit } from './api';
+import { GOING_HOME, listVisits, type Visit } from './api';
 import CheckOutForm from './components/CheckOutForm';
 import Filters from './components/Filters';
 import { useLang, type Lang } from './i18n';
@@ -59,7 +59,6 @@ export default function App() {
             name={name}
             date={date}
             loading={loading}
-            exportHref={exportUrl({ name: searchName, date })}
             onName={setName}
             onDate={setDate}
             onClear={() => {

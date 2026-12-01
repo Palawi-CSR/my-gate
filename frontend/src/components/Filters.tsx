@@ -1,27 +1,20 @@
-import { Download, Loader2, Search, X } from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
+import ExportMenu, { localDay as today } from './ExportMenu';
 import { useLang } from '../i18n';
 
 interface Props {
   name: string;
   date: string;
   loading: boolean;
-  /** Download link for the matching entries as a sheet. */
-  exportHref: string;
   onName: (name: string) => void;
   onDate: (date: string) => void;
   onClear: () => void;
 }
 
-/** Local YYYY-MM-DD for today, the format <input type="date"> uses. */
-function today() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 const input =
   'min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3 text-base outline-none sm:text-sm transition focus:border-teal focus:ring-4 focus:ring-teal/15';
 
-export default function Filters({ name, date, loading, exportHref, onName, onDate, onClear }: Props) {
+export default function Filters({ name, date, loading, onName, onDate, onClear }: Props) {
   const { t } = useLang();
   const isToday = date === today();
 
@@ -64,14 +57,7 @@ export default function Filters({ name, date, loading, exportHref, onName, onDat
 
       {loading && <Loader2 className="mb-3 h-4 w-4 animate-spin text-teal" />}
 
-      <a
-        href={exportHref}
-        download
-        title={t.exportHint}
-        className="ml-auto flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal hover:text-teal"
-      >
-        <Download className="h-4 w-4" /> {t.exportSheet}
-      </a>
+      <ExportMenu />
     </div>
   );
 }

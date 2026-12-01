@@ -34,26 +34,32 @@ export interface VisitFilters {
   date: string;
 }
 
-function filterParams({ name, date }: VisitFilters) {
+/** Start of a local YYYY-MM-DD day, moved `addDays` days on, as an ISO timestamp. */
+function dayStart(date: string, addDays = 0) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d + addDays).toISOString();
+}
+
+export function listVisits({ name, date }: VisitFilters) {
   const params = new URLSearchParams();
   if (name.trim()) params.set('name', name.trim());
   if (date) {
     // Send the local day's boundaries so "today" means today in the user's timezone.
-    const [y, m, d] = date.split('-').map(Number);
-    params.set('start', new Date(y, m - 1, d).toISOString());
-    params.set('end', new Date(y, m - 1, d + 1).toISOString());
+    params.set('start', dayStart(date));
+    params.set('end', dayStart(date, 1));
   }
-  return params;
-}
-
-export function listVisits(filters: VisitFilters) {
-  const qs = filterParams(filters).toString();
+  const qs = params.toString();
   return request<Visit[]>(`/api/visits${qs ? `?${qs}` : ''}`);
 }
 
-/** Download link for the entries matching `filters` as a CSV sheet (no photos), in local time. */
-export function exportUrl(filters: VisitFilters) {
-  const params = filterParams(filters);
+/**
+ * Download link for a CSV sheet (no photos) of entries checked out from `from` to `to`, both
+ * local YYYY-MM-DD days and both included. Either may be '' for no limit on that side.
+ */
+export function exportUrl(from: string, to: string) {
+  const params = new URLSearchParams();
+  if (from) params.set('start', dayStart(from));
+  if (to) params.set('end', dayStart(to, 1));
   params.set('tz_offset', String(-new Date().getTimezoneOffset()));
   return `${BASE}/api/visits/export?${params}`;
 }
